@@ -1,6 +1,6 @@
 const NOTIFY_EMAIL = 'hello.digidelivery@gmail.com';
+const SPREADSHEET_ID = '1f8dGgJIGPi8AP0CYyQbiz8b6xM8bf4x89szVAEorTUM';
 const SHEET_NAME = 'DigiDelivery Enquiries';
-const PROPERTY_KEY = 'DIGIDELIVERY_SPREADSHEET_ID';
 
 function doPost(e) {
   try {
@@ -22,15 +22,15 @@ function doPost(e) {
     sheet.appendRow([new Date(), customerName, customerPhone, pickupAddress, deliveryAddress, parcelDetails, distanceKm, estimatedMinutes, deliveryCharge]);
 
     const subject = 'New DigiDelivery enquiry from ' + customerName;
-    const body = 'A new delivery enquiry was submitted.\\n\\n' +
-      'Name: ' + customerName + '\\n' +
-      'Phone: ' + customerPhone + '\\n' +
-      'Pickup address: ' + pickupAddress + '\\n' +
-      'Delivery address: ' + deliveryAddress + '\\n' +
-      'Parcel details: ' + parcelDetails + '\\n' +
-      'Road distance: ' + distanceKm + ' km\\n' +
-      'Estimated driving time: ' + estimatedMinutes + ' minutes\\n' +
-      'Delivery charge: ' + deliveryCharge + '\\n\\n' +
+    const body = 'A new delivery enquiry was submitted.\n\n' +
+      'Name: ' + customerName + '\n' +
+      'Phone: ' + customerPhone + '\n' +
+      'Pickup address: ' + pickupAddress + '\n' +
+      'Delivery address: ' + deliveryAddress + '\n' +
+      'Parcel details: ' + parcelDetails + '\n' +
+      'Road distance: ' + distanceKm + ' km\n' +
+      'Estimated driving time: ' + estimatedMinutes + ' minutes\n' +
+      'Delivery charge: ' + deliveryCharge + '\n\n' +
       'View all enquiries in the DigiDelivery Enquiries Google Sheet.';
     MailApp.sendEmail(NOTIFY_EMAIL, subject, body);
     return response_(true);
@@ -41,15 +41,7 @@ function doPost(e) {
 }
 
 function getSheet_() {
-  const props = PropertiesService.getScriptProperties();
-  let id = props.getProperty(PROPERTY_KEY);
-  let spreadsheet;
-  if (id) {
-    spreadsheet = SpreadsheetApp.openById(id);
-  } else {
-    spreadsheet = SpreadsheetApp.create('DigiDelivery Customer Enquiries');
-    props.setProperty(PROPERTY_KEY, spreadsheet.getId());
-  }
+  const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(SHEET_NAME);
   const headers = ['Submitted At', 'Customer Name', 'Phone', 'Pickup Address', 'Delivery Address', 'Parcel Details', 'Distance (km)', 'Estimated Driving Time (minutes)', 'Delivery Charge'];
