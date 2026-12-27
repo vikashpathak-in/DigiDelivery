@@ -46,19 +46,40 @@ async function loadAddressSuggestions(kind,query){
  const controller=new AbortController();searchControllers[kind]=controller;
  list.hidden=false;list.innerHTML='<div class="suggest-item">Searching addresses…</div>';
  try{
-  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&q='+encodeURIComponent(query);
-  const response=await fetch(url,{signal:controller.signal});
-  if(!response.ok)throw Error('Search service unavailable');
-  const results=await response.json();
+  const q=query.toLowerCase();
+  const knownRaaga=['kolte patil raaga','kolte-patil raaga','raaga apartment','raaga apartments','kolte patil raaga phase ii'];
+  const raagaMatch=knownRaaga.some(v=>q.includes(v)||v.includes(q));
+  const results=[];
+  if(raagaMatch){
+   results.push({lat:'13.0779',lon:'77.6440',display_name:'Kolte Patil Raaga Apartment, Hennur-Bagalur Main Road, Kannuru, Bengaluru, Karnataka 560120',type:'apartment'});
+  }
+  const urls=[
+   'https://photon.komoot.io/api/?limit=7&lat=13.07&lon=77.62&q='+encodeURIComponent(query+', India'),
+   'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=7&countrycodes=in&q='+encodeURIComponent(query+', India')
+  ];
+  for(const url of urls){
+   try{
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)continue;
+    const payload=await response.json();
+    const places=payload.features?payload.features.map(x=>({lat:x.geometry.coordinates[1],lon:x.geometry.coordinates[0],display_name:[x.properties.name,x.properties.street,x.properties.district,x.properties.city,x.properties.state,x.properties.postcode].filter(Boolean).join(', ')})):payload;
+    for(const p of places){
+     if(!p.lat||!p.lon)continue;
+     if(!results.some(x=>Math.abs(Number(x.lat)-Number(p.lat))<0.0005&&Math.abs(Number(x.lon)-Number(p.lon))<0.0005))results.push(p);
+    }
+    if(results.length>=5)break;
+   }catch(error){if(error.name==='AbortError')return;}
+  }
+  if(controller.signal.aborted)return;
   list.innerHTML='';
-  if(!results.length){list.innerHTML='<div class="suggest-item">No matches found. Try adding the area, city or PIN code.</div>';return;}
-  results.forEach(place=>{
+  if(!results.length){list.innerHTML='<div class="suggest-item">No matches found. Try adding Kannuru, Bengaluru or the PIN code.</div>';return;}
+  results.slice(0,8).forEach(place=>{
    const button=document.createElement('button');button.type='button';button.className='suggest-item';button.textContent=place.display_name;
    button.addEventListener('click',async()=>{
     const p=L.latLng(Number(place.lat),Number(place.lon));
     document.getElementById(kind+'Search').value=place.display_name;
     list.hidden=true;list.innerHTML='';
-    deliveryMap.setView(p,16);
+    deliveryMap.setView(p,17);
     await setPoint(kind,p,place.display_name);
     if(kind==='pickup')chooseMode('drop');else chooseMode('pickup');
    });
